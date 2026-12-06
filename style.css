@@ -116,6 +116,7 @@ section {
 
 .social-icons a {
     color: #fff;
+    text-decoration: none;
     font-size: 1.7em;
     padding-right: 30px;
     transition: 0.3s ease;
