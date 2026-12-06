@@ -358,7 +358,7 @@ section {
 
 @media (max-width: 768px) {
     .main {
-        background-image: url(Images/Phone.webp);
+        background-image: url(Images/phone.jpg);
         background-size: cover;
         background-position: center;
         background-attachment: scroll !important;
