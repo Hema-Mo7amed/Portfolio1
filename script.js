@@ -1,15 +1,22 @@
 /* =========================================================
-   IBRAHIM MOHAMED - PROFESSIONAL PORTFOLIO JAVASCRIPT
+   IBRAHIM MOHAMED - PORTFOLIO JAVASCRIPT
+   Smooth motion, staggered reveals, progress bar
    ========================================================= */
 
+document.documentElement.classList.add("js");
+
 document.addEventListener("DOMContentLoaded", () => {
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     /* ================= HEADER ================= */
 
     const header = document.getElementById("header");
 
     const handleHeader = () => {
-        if (window.scrollY > 60) {
+        if (!header) return;
+
+        if (window.scrollY > 40) {
             header.classList.add("scrolled");
         } else {
             header.classList.remove("scrolled");
@@ -20,6 +27,25 @@ document.addEventListener("DOMContentLoaded", () => {
     handleHeader();
 
 
+    /* ================= SCROLL PROGRESS ================= */
+
+    const progressBar = document.createElement("div");
+    progressBar.className = "scroll-progress";
+    progressBar.setAttribute("aria-hidden", "true");
+    document.body.appendChild(progressBar);
+
+    let progressTicking = false;
+
+    const updateProgress = () => {
+        const scrollable =
+            document.documentElement.scrollHeight - window.innerHeight;
+
+        const ratio = scrollable > 0 ? window.scrollY / scrollable : 0;
+        progressBar.style.width = `${Math.min(Math.max(ratio, 0), 1) * 100}%`;
+        progressTicking = false;
+    };
+
+
     /* ================= SCROLL REVEAL ================= */
 
     const revealElements = document.querySelectorAll(
@@ -28,29 +54,49 @@ document.addEventListener("DOMContentLoaded", () => {
 
     revealElements.forEach((element) => {
         element.classList.add("reveal");
-    });
 
-    const revealObserver = new IntersectionObserver(
-        (entries, observer) => {
-            entries.forEach((entry) => {
+        /* stagger cards that sit side by side in the same row */
+        const siblings = Array.from(element.parentElement.children)
+            .filter((child) => child.classList.contains("reveal"));
 
-                if (entry.isIntersecting) {
-                    entry.target.classList.add("active");
-                    observer.unobserve(entry.target);
+        const index = siblings.indexOf(element);
 
-                }
-
-            });
-        },
-        {
-            threshold: 0.12,
-            rootMargin: "0px 0px -50px 0px"
+        if (index > 0) {
+            element.style.setProperty(
+                "--reveal-delay",
+                `${Math.min(index, 5) * 90}ms`
+            );
         }
-    );
-
-    revealElements.forEach((element) => {
-        revealObserver.observe(element);
     });
+
+    if ("IntersectionObserver" in window && !reduceMotion) {
+
+        const revealObserver = new IntersectionObserver(
+            (entries, observer) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add("active");
+                        observer.unobserve(entry.target);
+                    }
+                });
+            },
+            {
+                threshold: 0.12,
+                rootMargin: "0px 0px -60px 0px"
+            }
+        );
+
+        revealElements.forEach((element) => {
+            revealObserver.observe(element);
+        });
+
+    } else {
+
+        revealElements.forEach((element) => {
+            element.classList.add("active");
+        });
+
+    }
 
 
     /* ================= ACTIVE NAVIGATION ================= */
@@ -58,38 +104,27 @@ document.addEventListener("DOMContentLoaded", () => {
     const sections = document.querySelectorAll("section[id]");
     const navLinks = document.querySelectorAll(".nav a");
 
-    const sectionObserver = new IntersectionObserver(
-        (entries) => {
+    if ("IntersectionObserver" in window) {
 
-            entries.forEach((entry) => {
+        const sectionObserver = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        navLinks.forEach((link) => link.classList.remove("active"));
 
-                if (entry.isIntersecting) {
+                        const activeLink = document.querySelector(
+                            `.nav a[href="#${entry.target.id}"]`
+                        );
 
-                    navLinks.forEach((link) => {
-                        link.classList.remove("active");
-                    });
-
-                    const activeLink = document.querySelector(
-                        `.nav a[href="#${entry.target.id}"]`
-                    );
-
-                    if (activeLink) {
-                        activeLink.classList.add("active");
+                        if (activeLink) activeLink.classList.add("active");
                     }
+                });
+            },
+            { threshold: 0.35 }
+        );
 
-                }
-
-            });
-
-        },
-        {
-            threshold: 0.35
-        }
-    );
-
-    sections.forEach((section) => {
-        sectionObserver.observe(section);
-    });
+        sections.forEach((section) => sectionObserver.observe(section));
+    }
 
 
     /* ================= SMOOTH NAVIGATION ================= */
@@ -100,28 +135,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const targetId = link.getAttribute("href");
 
-            if (!targetId || !targetId.startsWith("#")) {
-                return;
-            }
+            if (!targetId || !targetId.startsWith("#")) return;
 
             const target = document.querySelector(targetId);
 
-            if (!target) {
-                return;
-            }
+            if (!target) return;
 
             event.preventDefault();
 
-            const headerHeight = header.offsetHeight;
+            const headerHeight = header ? header.offsetHeight : 0;
 
             const targetPosition =
                 target.getBoundingClientRect().top +
                 window.scrollY -
-                headerHeight;
+                headerHeight +
+                1;
 
             window.scrollTo({
                 top: targetPosition,
-                behavior: "smooth"
+                behavior: reduceMotion ? "auto" : "smooth"
             });
 
         });
@@ -137,136 +169,105 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const text = profession.textContent.trim();
 
-        profession.textContent = "";
+        if (reduceMotion) {
 
-        let index = 0;
+            profession.textContent = text;
 
-        const typingSpeed = 70;
+        } else {
 
-        function typeText() {
+            profession.textContent = "";
+            profession.classList.add("typing");
 
-            if (index < text.length) {
+            let index = 0;
+            const typingSpeed = 55;
 
-                profession.textContent += text.charAt(index);
+            const typeText = () => {
+                if (index < text.length) {
+                    profession.textContent += text.charAt(index);
+                    index++;
+                    setTimeout(typeText, typingSpeed);
+                } else {
+                    profession.classList.remove("typing");
+                }
+            };
 
-                index++;
-
-                setTimeout(typeText, typingSpeed);
-
-            }
-
+            setTimeout(typeText, 450);
         }
-
-        setTimeout(typeText, 500);
     }
 
 
-    /* ================= PROJECT CARD HOVER GLOW ================= */
+    /* ================= PROJECT CARD TILT ================= */
 
     const projectCards = document.querySelectorAll(".project-card");
+    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-    projectCards.forEach((card) => {
+    if (finePointer && !reduceMotion) {
 
-        card.addEventListener("mousemove", (event) => {
+        projectCards.forEach((card) => {
 
-            const rect = card.getBoundingClientRect();
+            card.addEventListener("mousemove", (event) => {
 
-            const x = event.clientX - rect.left;
-            const y = event.clientY - rect.top;
+                const rect = card.getBoundingClientRect();
 
-            card.style.setProperty("--mouse-x", `${x}px`);
-            card.style.setProperty("--mouse-y", `${y}px`);
+                const x = event.clientX - rect.left;
+                const y = event.clientY - rect.top;
 
-        });
+                const rotateX = ((y - rect.height / 2) / (rect.height / 2)) * -2.2;
+                const rotateY = ((x - rect.width / 2) / (rect.width / 2)) * 2.2;
 
-    });
+                card.style.transform = `
+                    translateY(-10px)
+                    perspective(1100px)
+                    rotateX(${rotateX}deg)
+                    rotateY(${rotateY}deg)
+                `;
+            });
 
-
-    /* ================= 3D CARD EFFECT ================= */
-
-    projectCards.forEach((card) => {
-
-        card.addEventListener("mousemove", (event) => {
-
-            if (window.innerWidth <= 768) return;
-
-            const rect = card.getBoundingClientRect();
-
-            const x = event.clientX - rect.left;
-            const y = event.clientY - rect.top;
-
-            const centerX = rect.width / 2;
-            const centerY = rect.height / 2;
-
-            const rotateX = ((y - centerY) / centerY) * -3;
-            const rotateY = ((x - centerX) / centerX) * 3;
-
-            card.style.transform = `
-                translateY(-8px)
-                scale(1.02)
-                perspective(1000px)
-                rotateX(${rotateX}deg)
-                rotateY(${rotateY}deg)
-            `;
+            card.addEventListener("mouseleave", () => {
+                card.style.transform = "";
+            });
 
         });
-
-        card.addEventListener("mouseleave", () => {
-
-            card.style.transform = "";
-
-        });
-
-    });
+    }
 
 
-    /* ================= BACK TO TOP BUTTON ================= */
+    /* ================= BACK TO TOP ================= */
 
     const backToTop = document.createElement("button");
 
     backToTop.innerHTML = '<i class="fa-solid fa-arrow-up"></i>';
-
     backToTop.setAttribute("aria-label", "Back to top");
-
     backToTop.id = "backToTop";
 
     document.body.appendChild(backToTop);
 
-
     const updateBackToTop = () => {
-
-        if (window.scrollY > 500) {
+        if (window.scrollY > 520) {
             backToTop.classList.add("show");
         } else {
             backToTop.classList.remove("show");
         }
-
     };
 
-    window.addEventListener("scroll", updateBackToTop, {
-        passive: true
-    });
+    window.addEventListener("scroll", updateBackToTop, { passive: true });
+    updateBackToTop();
 
     backToTop.addEventListener("click", () => {
-
         window.scrollTo({
             top: 0,
-            behavior: "smooth"
+            behavior: reduceMotion ? "auto" : "smooth"
         });
-
     });
 
 
     /* ================= EXTERNAL LINKS SECURITY ================= */
 
     document.querySelectorAll('a[target="_blank"]').forEach((link) => {
-
         link.setAttribute("rel", "noopener noreferrer");
-
     });
 
 
-    /* ================= IMAGE LAZY LOADING ================= */
+    /* ================= IMAGE FADE-IN ================= */
 
     document.querySelectorAll("img").forEach((image) => {
 
@@ -274,33 +275,36 @@ document.addEventListener("DOMContentLoaded", () => {
             image.setAttribute("loading", "lazy");
         }
 
+        const revealImage = () => image.classList.add("is-loaded");
+
+        if (image.complete && image.naturalWidth > 0) {
+            revealImage();
+        } else {
+            image.addEventListener("load", revealImage, { once: true });
+            image.addEventListener("error", revealImage, { once: true });
+        }
     });
 
 
-    /* ================= HERO PARALLAX ================= */
+    /* ================= SCROLL-LINKED UPDATES ================= */
 
     const hero = document.querySelector(".main");
 
-    if (hero && window.innerWidth > 768) {
+    const onScroll = () => {
+        if (!progressTicking) {
+            progressTicking = true;
+            window.requestAnimationFrame(updateProgress);
+        }
 
-        window.addEventListener(
-            "scroll",
-            () => {
+        if (hero && !reduceMotion && window.innerWidth > 768) {
+            const offset = Math.min(window.scrollY, window.innerHeight);
+            hero.style.backgroundPositionY = `${offset * 0.18}px`;
+        }
+    };
 
-                const scrollPosition = window.scrollY;
-
-                if (scrollPosition < window.innerHeight) {
-
-                    hero.style.backgroundPositionY =
-                        `${scrollPosition * 0.25}px`;
-
-                }
-
-            },
-            { passive: true }
-        );
-
-    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", updateProgress, { passive: true });
+    updateProgress();
 
 
     /* ================= CURRENT YEAR ================= */
@@ -308,12 +312,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const footerTitle = document.querySelector(".footer-titel");
 
     if (footerTitle) {
-
         const currentYear = new Date().getFullYear();
-
         footerTitle.innerHTML =
             `Copyright © ${currentYear} <span>Ibrahim Mohamed</span>`;
-
     }
 
 
