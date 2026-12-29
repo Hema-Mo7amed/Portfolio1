@@ -593,9 +593,7 @@ section {
     position: relative;
     display: flex;
     flex-direction: column;
-    width: calc((100% - 52px) / 3);
-    max-width: 25.3em;
-    min-width: 0;
+    width: 23em;
     overflow: hidden;
     border-radius: var(--radius);
     border: 1px solid var(--line);
@@ -618,16 +616,15 @@ section {
 .Project-image {
     position: relative;
     width: 100%;
-    height: 340px;
+    height: 320px;
     overflow: hidden;
-    background-color: #0B1424;
-    background-image: radial-gradient(120% 90% at 50% 42%, #101B2E 0%, #0A1120 72%);
+    background-color: #0C1424;
 }
 
 .Project-image img {
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
     display: block;
     transform: scale(1.01);
     transition: transform 0.9s var(--ease), opacity 0.8s var(--ease-soft);
@@ -639,11 +636,11 @@ section {
     inset: 0;
     pointer-events: none;
     background:
-        linear-gradient(180deg, rgba(10, 17, 32, 0.12) 0%, rgba(10, 17, 32, 0) 30%, rgba(10, 17, 32, 0.42) 86%, rgba(13, 22, 38, 0.86) 100%);
+        linear-gradient(180deg, rgba(10, 17, 32, 0.18) 0%, rgba(10, 17, 32, 0) 34%, rgba(10, 17, 32, 0.78) 84%, #0D1626 100%);
 }
 
 .project-card:hover .Project-image img {
-    transform: scale(1.03);
+    transform: scale(1.07);
 }
 
 .project-info {
@@ -1022,13 +1019,8 @@ section {
         padding: 28px 24px 30px;
     }
 
-    .Projects {
-        padding-left: 14px;
-        padding-right: 14px;
-    }
-
     .Project-image {
-        height: 300px;
+        height: 240px;
     }
 
     .Projects {
@@ -1060,7 +1052,7 @@ section {
     }
 
     .Project-image {
-        height: 280px;
+        height: 210px;
     }
 
     .project-titel {
